@@ -130,3 +130,36 @@ def test_cli_runs_packaged_synthetic_evaluation(monkeypatch, capsys):
     assert report["training_events"] > 0
     assert report["strategies"]["hybrid"]["warm"]["users"] > 0
     assert report["strategies"]["popularity"]["cold"]["users"] > 0
+
+
+@pytest.mark.parametrize("k", [True, 1.5, 0, 101])
+def test_invalid_k_fails_early(catalog, k):
+    with pytest.raises(ValueError, match="k must be an integer"):
+        HybridRecommender(catalog, []).recommend("user", k=k)
+    with pytest.raises(ValueError, match="k must be an integer"):
+        evaluate(catalog, [], cutoff=CUTOFF, k=k)
+
+
+def test_metrics_reject_invalid_rankings():
+    with pytest.raises(ValueError, match="duplicate"):
+        ranking_metrics({"a": ["x", "x"]}, {"a": {"x"}}, k=2, catalog_size=2)
+    with pytest.raises(ValueError, match="at least one relevant"):
+        ranking_metrics({"a": []}, {"a": set()}, k=1, catalog_size=1)
+    with pytest.raises(ValueError, match="positive integer"):
+        ranking_metrics({}, {}, k=1, catalog_size=0)
+    with pytest.raises(ValueError, match="every target user"):
+        ranking_metrics({}, {"a": {"x"}}, k=1, catalog_size=1)
+
+
+def test_evaluation_work_limit_checked_before_ranking(catalog, monkeypatch):
+    monkeypatch.setattr("recommender_system.evaluation.MAX_EVALUATION_WORK", 2)
+    events = [Interaction("warm", "tent", PRE), Interaction("warm", "pad", CUTOFF)]
+    with pytest.raises(ValueError, match="candidate-history work limit"):
+        evaluate(catalog, events, cutoff=CUTOFF, k=1)
+
+
+def test_evaluation_event_limit(catalog, monkeypatch):
+    monkeypatch.setattr("recommender_system.evaluation.MAX_EVALUATION_EVENTS", 1)
+    events = [Interaction("warm", "tent", PRE), Interaction("warm", "pad", CUTOFF)]
+    with pytest.raises(ValueError, match="event limit"):
+        evaluate(catalog, events, cutoff=CUTOFF, k=1)

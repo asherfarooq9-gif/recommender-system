@@ -110,8 +110,8 @@ class HybridRecommender:
         strategy: Strategy = "hybrid",
         seed_items: Iterable[str] = (),
     ) -> list[Recommendation]:
-        if not 1 <= k <= 100:
-            raise ValueError("k must be between 1 and 100")
+        if type(k) is not int or not 1 <= k <= 100:
+            raise ValueError("k must be an integer between 1 and 100")
         if strategy not in STRATEGIES:
             raise ValueError(f"unknown ranking strategy: {strategy}")
         liked = self.seen(user_id) | frozenset(seed_items)

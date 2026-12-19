@@ -24,7 +24,7 @@ uv run recommend --catalog ./catalog.csv --events ./events.csv \
   evaluate --cutoff 2025-03-01T00:00:00Z --k 5
 ```
 
-The CLI supports a maximum of 10,000 catalogue items and 100,000 events. It validates item references and unique catalogue IDs. Use historical data only when serving a time-specific recommendation with `rank --before`.
+The CLI supports a maximum of 10,000 catalogue items and 100,000 events. Evaluation also caps the estimated per-strategy candidate and history comparisons at 5,000,000 and rejects larger jobs before ranking. This is an operation-count guard, and actual runtime depends on audience sizes and text. Use a representative smaller holdout or a scalable ranking engine for larger jobs. It validates item references and unique catalogue IDs. Use historical data only when serving a time-specific recommendation with `rank --before`.
 
 ## Ranking and evaluation
 
